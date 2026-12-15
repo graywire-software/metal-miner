@@ -40,7 +40,7 @@ public final class MetalMiner implements ClientModInitializer {
                 LOG.warn("Cannot read UI preference; using Basic view", error);
             }
         }
-        LOG.info("metal miner 1.0.0 for Minecraft 26.3; preset {}", settings.preset());
+        LOG.info("metal miner 1.2.0 for Minecraft 26.4; preset {}", settings.preset());
     }
     public static Preset preset() { return settings.preset(); }
     public static ScalingSettings settings() { return settings; }

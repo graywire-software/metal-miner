@@ -2,6 +2,14 @@
   "required": true,
   "package": "dev.metalminer.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["GameRendererMixin", "WindowMixin", "IrisRenderTargetsMixin", "SkyRendererMixin"],
+  "client": [
+    "GameRendererMixin",
+    "WindowMixin",
+    "IrisRenderTargetsMixin",
+    "VulkanFeatureSetsMixin",
+    "FrontendGpuDeviceAccessor",
+    "VulkanTransientMemoryMixin",
+    "VulkanCommandEncoderMixin"
+  ],
   "injectors": {"defaultRequire": 1}
 }

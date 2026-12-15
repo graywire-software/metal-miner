@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build against the exact installed 26.3 jars, without redistributing them.
+"""Build against the exact installed 26.4 jars, without redistributing them.
 
-26.3 ships unobfuscated Java classes, so no mapping/remapping task is needed.
+26.4 ships unobfuscated Java classes, so no mapping/remapping task is needed.
 Requires Python 3, a JDK 25+, Xcode command line tools and the installed profile.
 """
 from pathlib import Path
@@ -19,9 +19,9 @@ MOD_VERSION = json.loads((ROOT / "src/main/resources/fabric.mod.json").read_text
 ARTIFACT = ROOT / "dist" / f"metal-miner-{MOD_VERSION}.jar"
 
 def libraries(app):
-    version = app / "meta/versions/26.3-0.19.5"
-    metadata = json.loads((version / "26.3-0.19.5.json").read_text())
-    paths = [version / "26.3-0.19.5.jar"]
+    version = app / "meta/versions/26.4-0.20.1"
+    metadata = json.loads((version / "26.4-0.20.1.json").read_text())
+    paths = [version / "26.4-0.20.1.jar"]
     for item in metadata["libraries"]:
         parts = item["name"].split(":")
         if len(parts) > 3 and "natives" in parts[3]:
@@ -44,7 +44,7 @@ def jdk():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--app", type=Path, default=DEFAULT_APP)
-    parser.add_argument("--profile", default="holeworld")
+    parser.add_argument("--profile", default="Fabulously Optimized (1)")
     args = parser.parse_args()
     java = jdk()
     build = ROOT / "build"
@@ -62,6 +62,7 @@ def main():
     profile = args.app / "profiles" / args.profile
     paths.extend(p for p in sorted((profile / "mods").glob("*.jar")) if not p.name.startswith("metal-miner-"))
     nested = build / "compile-libraries"
+    if nested.exists(): shutil.rmtree(nested)
     nested.mkdir(exist_ok=True)
     for path in list(paths):
         with zipfile.ZipFile(path) as archive:

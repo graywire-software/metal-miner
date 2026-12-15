@@ -86,7 +86,7 @@ public final class IntegrationTest implements ClientModInitializer {
             if (ticks >= 160) {
                 step++;
                 if (step >= CASES.length) {
-                    MetalMiner.LOG.info("TEST PASSED v1.0.0: unified dropdown UI, keyboard/mouse, conditional Custom, presets/reset/persistence, post-upscale smoothing, native UI and resize");
+                    MetalMiner.LOG.info("TEST PASSED v1.2.0: unified dropdown UI, keyboard/mouse, conditional Custom, presets/reset/persistence, post-upscale smoothing, native UI and resize");
                     client.stop();
                 } else {
                     apply(CASES[step]);
@@ -217,7 +217,7 @@ public final class IntegrationTest implements ClientModInitializer {
             return json.get("advanced").getAsBoolean();
         } catch (java.io.IOException e) { throw new RuntimeException(e); }
     }
-    private static KeyEvent key(int scancode) { return new KeyEvent(scancode, 0, 0); }
+    private static KeyEvent key(int scancode) { return new KeyEvent(scancode, 0, 0, false); }
     private List<EditBox> fields() {
         return ui.children().stream().filter(x -> x instanceof EditBox).map(x -> (EditBox)x).toList();
     }
@@ -236,7 +236,7 @@ public final class IntegrationTest implements ClientModInitializer {
     }
     private static void check(boolean ok, String why) { if (!ok) throw new AssertionError(why); }
     private static void capture(Minecraft client, String name) {
-        Screenshot.grab(client.gameDirectory, "test-v1.0-" + name + ".png", client.gameRenderer.mainRenderTarget(), 1, message -> {});
+        Screenshot.grab(client.gameDirectory, "test-v1.2-" + name + ".png", client.gameRenderer.mainRenderTarget(), 1, message -> {});
     }
     private static void apply(ScalingSettings settings) {
         if (settings.preset() == Preset.CUSTOM) MetalMiner.custom(settings);

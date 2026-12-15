@@ -1,4 +1,5 @@
 #define GL_SILENCE_DEPRECATION
+#import <Metal/Metal.h>
 #import <OpenGL/OpenGL.h>
 #import <OpenGL/gl3.h>
 #include <cstdio>
@@ -108,5 +109,49 @@ int main() {
     printf("Same Retina bridge + MetalFX + edge smoothing: %.2f ms/frame (synthetic)\n", ms);
     mm_destroy(scaler); glDeleteTextures(1, &src); glDeleteTextures(1, &dst);
     CGLSetCurrentContext(nullptr); CGLDestroyContext(context);
+    // Test direct Metal / MoltenVK path (no OpenGL context, RGBA8Unorm).
+    @autoreleasepool {
+        id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+        id<MTLCommandQueue> queue = [device newCommandQueue];
+        require(device && queue, "Create Metal device and queue");
+        require(!mm_create_metal((__bridge void*)device, (__bridge void*)queue, 0, 32, 64, 64), "Reject invalid Metal dimensions");
+        for (auto t : {TestCase{127,79,254,158,254,158,true}, {128,80,256,160,384,240,true},
+                       {129,81,258,162,387,243,false}, {160,100,1280,800,1280,800,true},
+                       {160,100,640,400,1280,800,true}, {256,160,256,160,384,240,true},
+                       {127,79,254,158,254,158,true,true}, {129,81,258,162,387,243,false,true},
+                       {160,100,640,400,1280,800,true,true}}) {
+            int iw = t.iw, ih = t.ih, ow = t.ow, oh = t.oh;
+            std::vector<unsigned char> pixels(iw * ih * 4);
+            for (int y = 0; y < ih; ++y) for (int x = 0; x < iw; ++x) {
+                int p = (y * iw + x) * 4;
+                pixels[p] = y < ih / 2 ? 220 : 25;
+                pixels[p + 1] = x < iw / 2 ? 180 : 35;
+                pixels[p + 2] = 75; pixels[p + 3] = 255;
+            }
+            MTLTextureDescriptor* srcDesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:iw height:ih mipmapped:NO];
+            srcDesc.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
+            id<MTLTexture> srcTex = [device newTextureWithDescriptor:srcDesc];
+            [srcTex replaceRegion:MTLRegionMake2D(0, 0, iw, ih) mipmapLevel:0 withBytes:pixels.data() bytesPerRow:iw * 4];
+
+            MTLTextureDescriptor* dstDesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:t.dw height:t.dh mipmapped:NO];
+            dstDesc.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
+            id<MTLTexture> dstTex = [device newTextureWithDescriptor:dstDesc];
+
+            void* mscaler = mm_create_metal((__bridge void*)device, (__bridge void*)queue, iw, ih, ow, oh);
+            require(mscaler, "Create direct MetalFX scaler");
+            require(mm_scale_metal(mscaler, (__bridge void*)srcTex, (__bridge void*)dstTex, t.dw, t.dh, t.smooth, t.edges), "Direct MetalFX scale");
+            std::vector<unsigned char> out(t.dw * t.dh * 4);
+            [dstTex getBytes:out.data() bytesPerRow:t.dw * 4 fromRegion:MTLRegionMake2D(0, 0, t.dw, t.dh) mipmapLevel:0];
+            for (int y : {t.dh / 4, t.dh * 3 / 4}) for (int x : {t.dw / 4, t.dw * 3 / 4}) {
+                int p = (y * t.dw + x) * 4;
+                int r = y < t.dh / 2 ? 220 : 25, g = x < t.dw / 2 ? 180 : 35;
+                require(abs(out[p] - r) <= 3 && abs(out[p + 1] - g) <= 3 && abs(out[p + 2] - 75) <= 3,
+                    "Direct Metal preserves top-left orientation, RGB channels, and perceptual color");
+            }
+            require(!mm_scale_metal(mscaler, (__bridge void*)srcTex, (__bridge void*)dstTex, ow - 1, oh), "Reject Metal target smaller than output");
+            mm_destroy(mscaler);
+        }
+        puts("PASS (Direct Metal / Vulkan path): 1x/2x/4x/8x scaling, reduced output, filters, edge smoothing, orientation");
+    }
     puts("PASS: 1x/2x/4x/8x scaling, both final filters, optional edge smoothing, color/orientation, GL state, recreation, and invalid dimensions");
 }

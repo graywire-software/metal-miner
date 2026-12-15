@@ -14,8 +14,9 @@ from build import ROOT, DEFAULT_APP, ARTIFACT, libraries, jdk
 parser = argparse.ArgumentParser()
 parser.add_argument("--prepare-only", action="store_true")
 parser.add_argument("--world", help="World directory name inside build/run/saves")
+parser.add_argument("--profile", default="Fabulously Optimized (1)")
 args = parser.parse_args()
-profile = DEFAULT_APP / "profiles/holeworld"
+profile = DEFAULT_APP / "profiles" / args.profile
 run = ROOT / "build/run"
 run.mkdir(parents=True, exist_ok=True)
 for name in ["mods", "config", "shaderpacks", "resourcepacks"]:
@@ -31,7 +32,7 @@ metadata, jars = libraries(DEFAULT_APP)
 command = [str(jdk() / "bin/java"), "-XstartOnFirstThread", "-Xmx4G", "--enable-native-access=ALL-UNNAMED",
     "-Dmetalminer.benchmark=" + ("true" if os.environ.get("METALMINER_BENCHMARK") else "false"),
     "-Dmixin.debug.export=true", "-cp", os.pathsep.join(map(str, jars)), metadata["mainClass"],
-    "--username", "MetalMinerTest", "--version", "26.3", "--gameDir", str(run),
+    "--username", "MetalMinerTest", "--version", "26.4", "--gameDir", str(run),
     "--assetsDir", str(DEFAULT_APP / "meta/assets"), "--assetIndex", metadata["assetIndex"]["id"],
     "--uuid", uuid.uuid3(uuid.NAMESPACE_DNS, "MetalMinerTest").hex, "--accessToken", "0",
     "--userType", "legacy", "--versionType", "Metal Miner test", "--width", "960", "--height", "600"]

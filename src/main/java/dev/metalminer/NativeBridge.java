@@ -22,6 +22,8 @@ public final class NativeBridge {
     }
     public static native long create(int inputWidth, int inputHeight, int outputWidth, int outputHeight);
     public static native boolean scale(long handle, int source, int destination, int displayWidth, int displayHeight, boolean smooth, boolean edgeSmoothing);
+    public static native long createMetal(long devicePtr, long queuePtr, int inputWidth, int inputHeight, int outputWidth, int outputHeight);
+    public static native boolean scaleMetal(long handle, long sourcePtr, long destPtr, int displayWidth, int displayHeight, boolean smooth, boolean edgeSmoothing);
     public static native void destroy(long handle);
     public static native String error();
 }

@@ -6,3 +6,5 @@ dist/
 *.dylib
 *.class
 __pycache__/
+scripts/install.py
+scripts/uninstall.py

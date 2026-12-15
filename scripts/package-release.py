@@ -8,21 +8,23 @@ import zipfile
 
 from build import ROOT, ARTIFACT, MOD_VERSION
 
-release = ROOT / "release" / MOD_VERSION.split("+", 1)[0]
+release_version = MOD_VERSION.split("+", 1)[0]
+short_version = ".".join(release_version.split(".")[:2])
+release = ROOT / "release" / release_version
 screenshots = ROOT / "build/run/screenshots"
 required_images = {
-    "basic.png": screenshots / "test-v1.0-basic.png",
-    "advanced.png": screenshots / "test-v1.0-advanced-balanced.png",
+    "basic.png": screenshots / f"test-v{short_version}-basic.png",
+    "advanced.png": screenshots / f"test-v{short_version}-advanced-balanced.png",
 }
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def main():
-    if MOD_VERSION != "1.0.0+mc26.3":
+    if MOD_VERSION != "1.2.0+mc26.4":
         raise SystemExit(f"Unexpected release version: {MOD_VERSION}")
     if not ARTIFACT.is_file():
-        raise SystemExit("Build the 1.0.0 JAR first: python3 scripts/build.py")
+        raise SystemExit(f"Build the {release_version} JAR first: python3 scripts/build.py")
     expected = (ARTIFACT.parent / (ARTIFACT.name + ".sha256")).read_text().split()[0]
     if digest(ARTIFACT) != expected:
         raise SystemExit("JAR does not match its build checksum")
@@ -39,7 +41,7 @@ def main():
             raise SystemExit("Test code or retired UI class was bundled")
     for source in required_images.values():
         if not source.is_file():
-            raise SystemExit("Run the 1.0.0 integration test to create release screenshots")
+            raise SystemExit(f"Run the {release_version} integration test to create release screenshots")
     release.mkdir(parents=True, exist_ok=True)
     for name in ("SUMMARY.txt", "PROJECT_DESCRIPTION.md", "CHANGELOG.md", "SUBMISSION.md"):
         if not (release / name).is_file():
@@ -55,7 +57,8 @@ def main():
     sources = [ROOT / name for name in ("LICENSE", "README.md", "VALIDATION.md", ".gitignore", "icon/icon.svg")]
     for folder in ("src/main", "src/test/java", "native", "scripts"):
         sources.extend(path for path in (ROOT / folder).rglob("*") if path.is_file()
-                       and "__pycache__" not in path.parts and path.suffix != ".pyc")
+                       and "__pycache__" not in path.parts and path.suffix != ".pyc"
+                       and path.name not in ("install.py", "uninstall.py"))
     sources.extend((release / name) for name in ("SUMMARY.txt", "PROJECT_DESCRIPTION.md", "CHANGELOG.md", "SUBMISSION.md"))
     source_jar = release / f"metal-miner-{MOD_VERSION}-sources.jar"
     with zipfile.ZipFile(source_jar, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as output:

@@ -217,8 +217,9 @@ public final class SettingsScreen extends Screen {
     @Override public void removed() { MetalMiner.flushPending(true); }
     @Override public void onClose() { MetalMiner.flushPending(true); minecraft.gui.setScreen(parent); }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, openMenu == null ? mouseX : -1, openMenu == null ? mouseY : -1, delta);
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        if (openMenu == null) super.extractRenderState(graphics);
+        else graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
         if (advanced) graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
         graphics.centeredText(font, "Presets", left + columnWidth / 2, 28, 0xFFDDDDDD);
         graphics.centeredText(font, "Settings", left + columnWidth + 8 + columnWidth / 2, 28, 0xFFDDDDDD);
@@ -240,7 +241,7 @@ public final class SettingsScreen extends Screen {
             int x = menuItems.getFirst().getX(), y = menuItems.getFirst().getY();
             graphics.fill(x - 1, y - 1, x + columnWidth + 1, y + menuItems.size() * 18 + 1, 0xFF1A1A1A);
             graphics.outline(x - 1, y - 1, columnWidth + 2, menuItems.size() * 18 + 2, 0xFF999999);
-            for (Button item : menuItems) item.extractRenderState(graphics, mouseX, mouseY, delta);
+            for (Button item : menuItems) item.extractRenderState(graphics);
         }
     }
 }

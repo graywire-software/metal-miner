@@ -25,9 +25,9 @@ public abstract class GameRendererMixin {
     @Unique private int metalminer$width, metalminer$height;
     @Unique private int metalminer$auxWidth, metalminer$auxHeight;
 
-    // After vanilla checks the native framebuffer size, before clearing the world target.
+    // After vanilla checks the native framebuffer size, before updating global uniforms or rendering.
     // All world passes then see this stable, smaller target and matching uniforms.
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/renderpearl/api/device/GpuDevice;", ordinal = 0))
+    @Inject(method = "render", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/GameRenderer;globalSettingsUniform:Lnet/minecraft/client/renderer/GlobalSettingsUniform;"))
     private void metalminer$beginWorld(CallbackInfo ci) {
         RenderTarget world = gameRenderState.shouldRenderLevel && !gameRenderState.windowRenderState.isMinimized
                 ? metalminer$upscaler.prepare(mainRenderTarget) : null;
